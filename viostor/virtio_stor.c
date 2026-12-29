@@ -18,7 +18,7 @@
 
 BOOLEAN IsCrashDumpMode;
 
-#if (NTDDI_VERSION > NTDDI_WIN7)
+#if defined(NTDDI_WIN7) && (NTDDI_VERSION > NTDDI_WIN7)
 sp_DRIVER_INITIALIZE DriverEntry;
 HW_INITIALIZE        VirtIoHwInitialize;
 HW_STARTIO           VirtIoStartIo;
@@ -414,12 +414,18 @@ VirtIoFindAdapter(
 #endif
 
 
-#if (NTDDI_VERSION >= NTDDI_WIN7)
+#if defined(NTDDI_WIN7) && (NTDDI_VERSION >= NTDDI_WIN7)
     num_cpus = KeQueryActiveProcessorCountEx(ALL_PROCESSOR_GROUPS);
     max_cpus = KeQueryMaximumProcessorCountEx(ALL_PROCESSOR_GROUPS);
-#else
+#elif defined(NTDDI_VISTA) && (NTDDI_VERSION >= NTDDI_VISTA)
     num_cpus = KeQueryActiveProcessorCount(NULL);
     max_cpus = KeQueryMaximumProcessorCount();
+#elif defined(NTDDI_WXP) && (NTDDI_VERSION >= NTDDI_WXP)
+	num_cpus = (ULONG)KeNumberProcessors;
+	max_cpus = num_cpus;
+#else
+	num_cpus = (ULONG)(*KeNumberProcessors);
+	max_cpus = num_cpus;
 #endif
 
     adaptExt->num_queues = 1;
@@ -441,7 +447,7 @@ VirtIoFindAdapter(
     else
     {
 //FIXME
-#if (NTDDI_VERSION > NTDDI_WIN7)
+#if defined(NTDDI_WIN7) && (NTDDI_VERSION > NTDDI_WIN7)
         adaptExt->num_queues = (USHORT)num_cpus;
 #else
         adaptExt->num_queues = 1;
@@ -473,7 +479,9 @@ VirtIoFindAdapter(
     }
     if (!adaptExt->dump_mode) {
         adaptExt->poolAllocationSize += ROUND_TO_CACHE_LINES(sizeof(SRB_EXTENSION));
+#ifdef USE_STORPORT
         adaptExt->poolAllocationSize += ROUND_TO_CACHE_LINES(sizeof(STOR_DPC) * max_queues);
+#endif
     }
     if (max_queues > MAX_QUEUES_PER_DEVICE_DEFAULT)
     {
@@ -505,7 +513,7 @@ VirtIoFindAdapter(
     RhelDbgPrint(TRACE_LEVEL_INFORMATION, ("Pool area at %p, size = %d\n", adaptExt->poolAllocationVa, adaptExt->poolAllocationSize));
 
 
-#if (NTDDI_VERSION > NTDDI_WIN7)
+#if defined(NTDDI_WIN7) && (NTDDI_VERSION > NTDDI_WIN7)
     RhelDbgPrint(TRACE_LEVEL_FATAL, ("pmsg_affinity = %p\n",adaptExt->pmsg_affinity));
     if (!adaptExt->dump_mode && (adaptExt->num_queues > 1) && (adaptExt->pmsg_affinity == NULL)) {
         ULONG Status =
@@ -517,9 +525,10 @@ VirtIoFindAdapter(
     }
 #endif
 
-//    InitializeListHead(&adaptExt->list_head);
 #ifdef USE_STORPORT
     InitializeListHead(&adaptExt->complete_list);
+#else
+    InitializeListHead(&adaptExt->list_head);
 #endif
     return SP_RETURN_FOUND;
 }
@@ -677,13 +686,19 @@ VirtIoHwInitialize(
         return ret;
     }
 
+#ifdef USE_STRPORT
     if (!adaptExt->dump_mode) {
         adaptExt->dpc = (PSTOR_DPC)VioStorPoolAlloc(DeviceExtension, sizeof(STOR_DPC) * adaptExt->num_queues);
     }
+#endif
 
     memset(&adaptExt->inquiry_data, 0, sizeof(INQUIRYDATA));
 
+#if defined(NTDDI_WINXP) && (NTDDI_VERSION >= NTDDI_WINXP)
     adaptExt->inquiry_data.ANSIVersion = 4;
+#else
+    adaptExt->inquiry_data.Versions = 4;
+#endif
     adaptExt->inquiry_data.ResponseDataFormat = 2;
     adaptExt->inquiry_data.CommandQueue = 1;
     adaptExt->inquiry_data.DeviceType   = DIRECT_ACCESS_DEVICE;
@@ -724,7 +739,7 @@ VirtIoHwInitialize(
                         RtlZeroMemory((PCHAR)adaptExt->pmsg_affinity, sizeof (GROUP_AFFINITY)* (adaptExt->num_queues));
                         adaptExt->perfFlags |= STOR_PERF_ADV_CONFIG_LOCALITY;
                         perfData.MessageTargets = adaptExt->pmsg_affinity;
-#if (NTDDI_VERSION > NTDDI_WIN7)
+#if defined(NTDDI_WIN7) && (NTDDI_VERSION > NTDDI_WIN7)
                         if (CHECKFLAG(perfData.Flags, STOR_PERF_CONCURRENT_CHANNELS)) {
                             adaptExt->perfFlags |= STOR_PERF_CONCURRENT_CHANNELS;
                             perfData.ConcurrentChannels = adaptExt->num_queues;
@@ -732,7 +747,7 @@ VirtIoHwInitialize(
 #endif
                     }
                 }
-#if (NTDDI_VERSION > NTDDI_WIN7)
+#if defined(NTDDI_WIN7) && (NTDDI_VERSION > NTDDI_WIN7)
                 if (CHECKFLAG(perfData.Flags, STOR_PERF_DPC_REDIRECTION_CURRENT_CPU)) {
                     adaptExt->perfFlags |= STOR_PERF_DPC_REDIRECTION_CURRENT_CPU;
                 }
@@ -1770,7 +1785,7 @@ LogError(
     IN ULONG UniqueId
     )
 {
-#if (NTDDI_VERSION > NTDDI_WIN7)
+#if defined(NTDDI_WIN7) && (NTDDI_VERSION > NTDDI_WIN7)
     STOR_LOG_EVENT_DETAILS logEvent;
     memset( &logEvent, 0, sizeof(logEvent) );
     logEvent.InterfaceRevision         = STOR_CURRENT_LOG_INTERFACE_REVISION;

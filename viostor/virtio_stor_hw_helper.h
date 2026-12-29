@@ -30,7 +30,7 @@
 #include "virtio.h"
 #include "virtio_stor.h"
 
-#if (NTDDI_VERSION > NTDDI_WIN7)
+#if defined(NTDDI_WIN7) && (NTDDI_VERSION > NTDDI_WIN7)
 #include <srbhelper.h>
 
 FORCEINLINE ULONG
@@ -137,13 +137,13 @@ RhelGetDiskGeometry(
     IN PVOID DeviceExtension
     );
 
-#ifdef USE_STORPORT
 PVOID
 VioStorPoolAlloc(
     IN PVOID DeviceExtension,
     IN SIZE_T size
     );
 
+#ifdef USE_STORPORT
 VOID
 VioStorVQLock(
     IN PVOID DeviceExtension,

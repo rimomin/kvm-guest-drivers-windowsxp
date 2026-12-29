@@ -32,14 +32,14 @@
 #define CACHE_LINE_SIZE 64
 #define ROUND_TO_CACHE_LINES(Size)  (((ULONG_PTR)(Size) + CACHE_LINE_SIZE - 1) & ~(CACHE_LINE_SIZE - 1))
 
-int
-_cdecl
-_vsnprintf(
-    char *buf,
-    size_t size,
-    const char *fmt,
-    va_list args
-    );
+//int
+//_cdecl
+//_vsnprintf(
+//    char *buf,
+//    size_t size,
+//    const char *fmt,
+//    va_list args
+//    );
 #define vsnprintf _vsnprintf
 
 void InitializeDebugPrints(IN PDRIVER_OBJECT  DriverObject, PUNICODE_STRING RegistryPath);

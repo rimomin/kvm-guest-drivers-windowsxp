@@ -143,7 +143,9 @@ typedef struct _ADAPTER_EXTENSION {
     blk_config            info;
     ULONG                 queue_depth;
     BOOLEAN               dump_mode;
-//    LIST_ENTRY            list_head;
+#ifndef USE_STORPORT
+    LIST_ENTRY            list_head;
+#endif
     ULONG                 msix_vectors;
     BOOLEAN               msix_enabled;
     BOOLEAN               msix_one_vector;

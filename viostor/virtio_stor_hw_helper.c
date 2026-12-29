@@ -24,12 +24,13 @@
 #define SET_VA_PA()    va = NULL; pa = 0;
 #endif
 
-
 BOOLEAN
 SynchronizedFlushRoutine(
-    IN PVOID DeviceExtension,
-    IN PVOID Context,
-    IN BOOLEAN resend
+    IN PVOID DeviceExtension
+   ,IN PVOID Context
+#ifdef USE_STORPORT
+   ,IN BOOLEAN resend
+#endif
     )
 {
     PADAPTER_EXTENSION  adaptExt = (PADAPTER_EXTENSION)DeviceExtension;
@@ -44,11 +45,14 @@ SynchronizedFlushRoutine(
     ULONG               MessageId = 0;
     BOOLEAN             result = FALSE;
     bool                notify = FALSE;
+#ifdef USE_STORPORT
     STOR_LOCK_HANDLE    LockHandle = { 0 };
     ULONG               status = STOR_STATUS_SUCCESS;
+#endif
 
     SET_VA_PA();
 
+#ifdef USE_STORPORT
     if (resend) {
         MessageId = srbExt->MessageID;
         QueueNumber = MessageId - 1;
@@ -70,7 +74,7 @@ SynchronizedFlushRoutine(
         QueueNumber = 0;
         MessageId = 1;
     }
-
+#endif
 
     srbExt->vbr.out_hdr.sector = 0;
     srbExt->vbr.out_hdr.ioprio = 0;
@@ -84,17 +88,23 @@ SynchronizedFlushRoutine(
     srbExt->vbr.sg[1].physAddr = ScsiPortGetPhysicalAddress(DeviceExtension, NULL, &srbExt->vbr.status, &fragLen);
     srbExt->vbr.sg[1].length   = sizeof(srbExt->vbr.status);
 
+#ifdef USE_STORPORT
     VioStorVQLock(DeviceExtension, MessageId, &LockHandle, FALSE);
+#endif
     if (virtqueue_add_buf(adaptExt->vq[QueueNumber],
                      &srbExt->vbr.sg[0],
                      srbExt->out, srbExt->in,
                      &srbExt->vbr, va, pa) >= 0) {
+#ifdef USE_STORPORT
         VioStorVQUnlock(DeviceExtension, MessageId, &LockHandle, FALSE);
+#endif
         result = TRUE;
         notify = virtqueue_kick_prepare(adaptExt->vq[QueueNumber]);
     }
     else {
+#ifdef USE_STORPORT
         VioStorVQUnlock(DeviceExtension, MessageId, &LockHandle, FALSE);
+#endif
         RhelDbgPrint(TRACE_LEVEL_FATAL, ("%s Can not add packet to queue.\n", __FUNCTION__));
 #ifdef USE_STORPORT
         StorPortBusy(DeviceExtension, 2);
@@ -262,14 +272,14 @@ RhelDoReadWrite(PVOID DeviceExtension,
     srbExt->vbr.sg[sgElement].length = sizeof(srbExt->vbr.status);
 
     SET_VA_PA();
-    num_free = virtqueue_add_buf(adaptExt->vq,
+    num_free = virtqueue_add_buf(adaptExt->vq[0],
                                       &srbExt->vbr.sg[0],
                                       srbExt->out, srbExt->in,
                                       &srbExt->vbr, va, pa);
 
     if ( num_free >= 0) {
         InsertTailList(&adaptExt->list_head, &srbExt->vbr.list_entry);
-        virtqueue_kick(adaptExt->vq);
+        virtqueue_kick(adaptExt->vq[0]);
         srbExt->call_next = FALSE;
         if(!adaptExt->indirect && num_free < VIRTIO_MAX_SG) {
             srbExt->call_next = TRUE;
