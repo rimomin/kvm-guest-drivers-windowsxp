@@ -1,6 +1,10 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Win2k Debug|Win32">
+      <Configuration>Win2k Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
     <ProjectConfiguration Include="WinXP Debug|Win32">
       <Configuration>WinXP Debug</Configuration>
       <Platform>Win32</Platform>
@@ -148,6 +152,10 @@
   <PropertyGroup Label="Configuration" Condition="$(Configuration.EndsWith('Debug'))">
     <UseDebugLibraries>true</UseDebugLibraries>
   </PropertyGroup>
+  <PropertyGroup Label="Configuration" Condition="'$(Configuration)|$(Platform)'=='Win2k Debug|Win32'">
+    <TargetVersion>Windows2000</TargetVersion>
+    <PlatformToolset>WindowsKernelModeDriver6</PlatformToolset>
+  </PropertyGroup>
   <PropertyGroup Label="Configuration" Condition="'$(Configuration)|$(Platform)'=='WinXP Debug|Win32'">
     <TargetVersion>WindowsXP</TargetVersion>
     <PlatformToolset>WindowsKernelModeDriver7.1</PlatformToolset>
@@ -211,6 +219,10 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Win2k Debug|Win32'">
+    <OutDir>objchk_w2k_x86\i386\</OutDir>
+    <IntDir>objchk_w2k_x86\i386\</IntDir>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='WinXP Debug|Win32'">
     <OutDir>objchk_wxp_x86\i386\</OutDir>
     <IntDir>objchk_wxp_x86\i386\</IntDir>

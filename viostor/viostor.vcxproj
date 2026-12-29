@@ -1,6 +1,10 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Project DefaultTargets="Build" ToolsVersion="14.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Win2k Debug|Win32">
+      <Configuration>Win2k Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
     <ProjectConfiguration Include="Win10 Release|Win32">
       <Configuration>Win10 Release</Configuration>
       <Platform>Win32</Platform>
@@ -53,9 +57,9 @@
   <PropertyGroup Label="Globals">
     <ProjectGuid>{DAD407F3-186A-48FC-88CE-E236AF3165C4}</ProjectGuid>
     <TemplateGuid>{dd38f7fc-d7bd-488b-9242-7d8754cde80d}</TemplateGuid>
-    <TargetFrameworkVersion>v4.5.2</TargetFrameworkVersion>
-    <MinimumVisualStudioVersion>11.0</MinimumVisualStudioVersion>
-    <Configuration>Win8 Release</Configuration>
+    <TargetFrameworkVersion>v4.0</TargetFrameworkVersion>
+    <MinimumVisualStudioVersion>10.0</MinimumVisualStudioVersion>
+    <Configuration>Win2k Debug</Configuration>
     <Platform Condition="'$(Platform)' == ''">Win32</Platform>
     <SignMode>Off</SignMode>
   </PropertyGroup>
@@ -128,6 +132,11 @@
     <PlatformToolset>v140_xp</PlatformToolset>
     <SourceInfFile>viostor_no_msi.inx</SourceInfFile>
   </PropertyGroup>
+  <PropertyGroup Label="Configuration" Condition="'$(Configuration)|$(Platform)'=='Win2k Debug|Win32'">
+    <TargetVersion>Windows2000</TargetVersion>
+    <PlatformToolset>WindowsKernelModeDriver6</PlatformToolset>
+    <SourceInfFile>viostor_no_msi.inx</SourceInfFile>
+  </PropertyGroup>
   <PropertyGroup Label="PropertySheets" Condition="'$(PlatformToolset)'!='v140_xp'">
     <ConfigurationType>Driver</ConfigurationType>
     <DriverType>Miniport</DriverType>
@@ -197,6 +206,10 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='WinXP Release|x64'">
     <OutDir>objfre_wxp_amd64\amd64\</OutDir>
     <IntDir>objfre_wxp_amd64\amd64\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Win2k Debug|Win32'">
+    <OutDir>objchk_w2k_x86\i386\</OutDir>
+    <IntDir>objchk_w2k_x86\i386\</IntDir>
   </PropertyGroup>
   <PropertyGroup>
     <CustomBuildAfterTargets>dvl</CustomBuildAfterTargets>
@@ -286,6 +299,12 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='WinXP Release'">
+    <Link>
+      <AdditionalDependencies>%(AdditionalDependencies);scsiport.lib</AdditionalDependencies>
+      <EntryPointSymbol>DriverEntry@8</EntryPointSymbol>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Win2k Debug'">
     <Link>
       <AdditionalDependencies>%(AdditionalDependencies);scsiport.lib</AdditionalDependencies>
       <EntryPointSymbol>DriverEntry@8</EntryPointSymbol>
